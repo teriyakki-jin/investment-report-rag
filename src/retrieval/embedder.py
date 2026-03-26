@@ -3,12 +3,15 @@ OpenAI text-embedding-3-small 기반 임베딩 모듈.
 배치 처리와 rate limit 대응을 포함한다.
 """
 
+import logging
 import os
 import time
 from pathlib import Path
 
 from dotenv import load_dotenv
 from openai import OpenAI
+
+logger = logging.getLogger(__name__)
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
@@ -75,7 +78,7 @@ def _embed_batch_with_retry(client: OpenAI, batch: list[str]) -> list[list[float
         except Exception as e:
             if attempt == MAX_RETRIES - 1:
                 raise RuntimeError(f"임베딩 실패 (배치 크기={len(batch)}): {e}") from e
-            print(f"  [RETRY] 임베딩 재시도 {attempt + 1}/{MAX_RETRIES}: {e}")
+            logger.warning("임베딩 재시도 %d/%d: %s", attempt + 1, MAX_RETRIES, e)
             time.sleep(RETRY_DELAY * (attempt + 1))
 
     return []  # unreachable

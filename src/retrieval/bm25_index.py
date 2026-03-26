@@ -3,11 +3,14 @@ BM25 키워드 검색 인덱스 모듈.
 pickle로 인덱스를 영속화하며, 종목코드/금융 용어 exact match를 보장한다.
 """
 
+import logging
 import pickle
 import re
 from pathlib import Path
 
 from rank_bm25 import BM25Okapi
+
+logger = logging.getLogger(__name__)
 
 BM25_PATH = Path("qdrant_data/bm25_index.pkl")
 
@@ -59,7 +62,7 @@ def build_index(corpus: list[str], point_ids: list[int]) -> BM25Index:
     BM25_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(BM25_PATH, "wb") as f:
         pickle.dump(index, f)
-    print(f"[BM25] 인덱스 저장: {BM25_PATH} ({len(corpus)}문서)")
+    logger.info("[BM25] 인덱스 저장: %s (%d문서)", BM25_PATH, len(corpus))
     return index
 
 

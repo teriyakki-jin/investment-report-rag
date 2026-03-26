@@ -11,6 +11,7 @@ stock-api 백엔드 또는 프론트엔드에서 HTTP로 호출 가능
     GET  /reports       - 인덱싱된 종목 리포트 목록
     GET  /health        - 헬스체크
 """
+import logging
 import sys
 from pathlib import Path
 
@@ -21,6 +22,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional
 import json
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s — %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger(__name__)
 
 from generation.prompts import Persona
 from generation.rag_chain import RAGResponse, build_chain, run
@@ -46,7 +54,7 @@ try:
 except Exception as e:
     _chain_ready = False
     _qdrant = _bm25 = None
-    print(f"[WARN] RAG 체인 초기화 실패: {e} — /query 불가")
+    logger.warning("RAG 체인 초기화 실패: %s — /query 불가", e)
 
 
 # ── 요청/응답 모델 ────────────────────────────────────────────────

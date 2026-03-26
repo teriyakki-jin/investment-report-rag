@@ -3,10 +3,13 @@ Qdrant 벡터 스토어 모듈.
 로컬 파일 기반(qdrant_data/)으로 운영되며, 메타데이터 필터링을 지원한다.
 """
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
 from qdrant_client import QdrantClient
+
+logger = logging.getLogger(__name__)
 from qdrant_client.models import (
     Distance,
     FieldCondition,
@@ -45,7 +48,7 @@ def ensure_collection(client: QdrantClient) -> None:
             collection_name=COLLECTION_NAME,
             vectors_config=VectorParams(size=EMBEDDING_DIM, distance=Distance.COSINE),
         )
-        print(f"[Qdrant] 컬렉션 생성: {COLLECTION_NAME}")
+        logger.info("[Qdrant] 컬렉션 생성: %s", COLLECTION_NAME)
 
 
 def upsert_chunks(

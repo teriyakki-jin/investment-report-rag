@@ -4,11 +4,14 @@ PDF 다운로드 모듈.
 """
 
 import hashlib
+import logging
 import re
 import time
 from pathlib import Path
 
 import requests
+
+logger = logging.getLogger(__name__)
 
 from .naver_crawler import ReportLink
 
@@ -49,7 +52,7 @@ def download_reports(
             if path:
                 downloaded.append(path)
         except Exception as e:
-            print(f"[WARN] 다운로드 실패: {link.pdf_url} — {e}")
+            logger.warning("다운로드 실패: %s — %s", link.pdf_url, e)
         time.sleep(DOWNLOAD_DELAY)
 
     return downloaded
@@ -72,7 +75,7 @@ def _download_single(
     content_hash = hashlib.md5(raw).hexdigest()
 
     if content_hash in seen_hashes:
-        print(f"[SKIP] 중복: {link.title}")
+        logger.debug("중복 스킵: %s", link.title)
         return None
 
     filename = _normalize_filename(link)
@@ -84,7 +87,7 @@ def _download_single(
 
     file_path.write_bytes(raw)
     seen_hashes.add(content_hash)
-    print(f"[OK] 저장: {file_path.name}")
+    logger.info("저장: %s", file_path.name)
 
     return file_path
 

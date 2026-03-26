@@ -4,9 +4,12 @@ BM25(키워드) + Semantic(벡터) 검색 결과를 RRF(Reciprocal Rank Fusion)�
 선택적으로 cross-encoder reranker를 적용한다.
 """
 
+import logging
 from dataclasses import dataclass
 
 from qdrant_client import QdrantClient
+
+logger = logging.getLogger(__name__)
 
 from .bm25_index import BM25Index
 from .embedder import embed_query
@@ -153,5 +156,5 @@ def _rerank(query: str, results: list[HybridResult]) -> list[HybridResult]:
         )
         return [r for r, _ in reranked]
     except Exception as e:
-        print(f"[WARN] Reranker 실패, 원래 순서 유지: {e}")
+        logger.warning("Reranker 실패, 원래 순서 유지: %s", e)
         return results
