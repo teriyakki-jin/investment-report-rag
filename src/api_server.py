@@ -7,18 +7,23 @@ stock-api 백엔드 또는 프론트엔드에서 HTTP로 호출 가능
     uvicorn src.api_server:app --port 8090 --reload
 
 엔드포인트:
-    POST /query         - RAG 질의응답
-    GET  /reports       - 인덱싱된 종목 리포트 목록
-    GET  /health        - 헬스체크
+    POST /query         - RAG 질의응답 (API Key 필요)
+    GET  /reports       - 인덱싱된 종목 리포트 목록 (API Key 필요)
+    GET  /health        - 헬스체크 (인증 불필요)
+
+환경변수:
+    RAG_API_KEY         - API 키 (미설정 시 인증 비활성화 — 개발용)
 """
 import logging
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Security, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security.api_key import APIKeyHeader
 from pydantic import BaseModel, Field
 from typing import Optional
 import json
@@ -29,6 +34,23 @@ logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S",
 )
 logger = logging.getLogger(__name__)
+
+# ── API Key 인증 ──────────────────────────────────────────────────
+_RAG_API_KEY = os.getenv("RAG_API_KEY", "")
+_api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def verify_api_key(key: str = Security(_api_key_header)) -> None:
+    """RAG_API_KEY가 설정된 경우에만 인증 강제. 미설정 시 개발 모드(통과)."""
+    if not _RAG_API_KEY:
+        return  # 개발 환경 — 인증 스킵
+    if key != _RAG_API_KEY:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="유효하지 않은 API 키입니다.",
+            headers={"WWW-Authenticate": "X-API-Key"},
+        )
+
 
 from generation.prompts import Persona
 from generation.rag_chain import RAGResponse, build_chain, run
@@ -90,7 +112,7 @@ def health():
     }
 
 
-@app.get("/reports", response_model=list[ReportInfo])
+@app.get("/reports", response_model=list[ReportInfo], dependencies=[Depends(verify_api_key)])
 def list_reports():
     """processed 디렉토리의 인덱싱된 리포트 목록"""
     processed_dir = Path(__file__).parent.parent / "data" / "processed"
@@ -110,7 +132,7 @@ def list_reports():
     return reports
 
 
-@app.post("/query", response_model=QueryResponse)
+@app.post("/query", response_model=QueryResponse, dependencies=[Depends(verify_api_key)])
 def query(req: QueryRequest):
     if not _chain_ready:
         raise HTTPException(503, detail="RAG 체인이 초기화되지 않았습니다. Qdrant와 인덱스를 확인하세요.")
